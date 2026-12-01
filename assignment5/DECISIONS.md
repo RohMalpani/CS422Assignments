@@ -1,0 +1,20 @@
+# Decisions
+
+- Start with ring AllGather and one worker script so the point-to-point data
+  flow can be checked before adding the other collective schedules.
+- Use one `uint8` element per message byte, so the requested size is the
+  actual size contributed by each rank.
+- Time each rank locally after a barrier, then report the slowest rank's time.
+  The timing exchange happens after the measured algorithm call.
+- Provide `run_local.py` for single-machine runs because `torchrun` stalled in
+  rendezvous on the tested Mac, while direct rank launch completed correctly.
+- Implement recursive doubling and Swing for power-of-two rank counts first,
+  matching their simple logarithmic schedules and the 2/4/8-rank experiments.
+- Precompute each rank's block owners from the deterministic partner schedule.
+  This avoids exchanging extra metadata with every data message.
+- Use a heap-shaped binary tree and a doubling binomial tree, both rooted at
+  rank 0, to make their different forwarding schedules easy to compare.
+- Use one local runner for 30 distinct configurations and save median
+  slowest-rank times to CSV before plotting, so figures can be regenerated.
+- Cap the local message-size sweep at 1 MiB per rank to keep eight-rank
+  AllGather memory use manageable on one laptop.
