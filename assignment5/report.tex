@@ -1,0 +1,115 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.78in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=blue]{hyperref}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\emergencystretch=2em
+\urlstyle{same}
+
+\newcommand{\repo}{https://github.com/RohMalpani/CS422Assignments/blob/main/assignment5}
+\newcommand{\code}[2]{\href{\repo/#1}{#2}}
+
+\title{CS 422 Assignment 5: Collective Communication}
+\author{Annsh Navle \and Rohan Malpani \and Valmik Vyas}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Submission and code map}
+Repository: \href{https://github.com/RohMalpani/CS422Assignments/tree/main/assignment5}{Assignment 5 folder on GitHub}.
+The source, saved measurements, and plots are in that folder. The relevant functions are:
+\begin{itemize}
+  \item Ring AllGather: \code{allgather/algorithms.py\#L11-L41}{\texttt{ring\_allgather}, lines 11--41}.
+  \item Recursive doubling and Swing partner schedules: \code{allgather/algorithms.py\#L44-L86}{\texttt{\_exchange\_plan}, lines 44--86}; point-to-point exchange: \code{allgather/algorithms.py\#L89-L115}{lines 89--115}.
+  \item Binary-tree and binomial-tree Broadcast: \code{broadcast/algorithms.py\#L7-L43}{\texttt{broadcast/algorithms.py}, lines 7--43}.
+  \item Correctness checks and timing: \code{worker.py\#L27-L106}{\texttt{worker.py}, lines 27--106}; local rank launcher: \code{run_local.py\#L11-L61}{\texttt{run\_local.py}, lines 11--61}.
+  \item Experiment sweep and CSV: \code{run_all.py\#L13-L63}{\texttt{run\_all.py}, lines 13--63}; plotting: \code{plot_results.py\#L21-L74}{\texttt{plot\_results.py}, lines 21--74}.
+\end{itemize}
+
+To reproduce the local experiment, use Python 3.11 or newer from \texttt{assignment5/}:
+\begin{verbatim}
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python run_all.py
+\end{verbatim}
+The saved \href{\repo/results/all_results.csv}{CSV} contains all measurements. The four PDF figures can be regenerated from it without rerunning the benchmarks using \texttt{python plot\_results.py}.
+
+\section{Algorithms and procedure}
+We implemented the five assigned collectives with PyTorch Distributed's Gloo backend. Each process is one rank. The algorithms themselves move CPU tensors only with \texttt{isend}, \texttt{irecv}, and \texttt{wait}; Gloo's built-in collective operations are used only for benchmark coordination and aggregating times. AllGather gives every rank all input blocks in rank order. Broadcast copies rank 0's message to every rank.
+
+\textbf{AllGather.} In the ring, each rank sends its current block to the next rank and receives from the previous rank for $p-1$ rounds. Recursive doubling exchanges all known blocks with rank $r\mathbin{\mathrm{XOR}}2^s$ in round $s$, doubling the known blocks each round. Swing also doubles the known blocks, but uses alternating ring partners. For eight ranks, rank 0's Swing partners are 3, 7, and 1, rather than recursive doubling's 1, 2, and 4. The Swing AllGather partner order reverses the reduce-scatter order described by \href{https://www.usenix.org/system/files/nsdi24-de-sensi.pdf}{De Sensi et al.} The two logarithmic schedules in our implementation require power-of-two rank counts; the ring works for any positive count.
+
+\textbf{Broadcast.} The binary tree uses a heap layout: rank $r$ receives from $\lfloor(r-1)/2\rfloor$ and forwards to $2r+1$ and $2r+2$ when those children exist. In the binomial tree, each informed rank sends to a rank one, then two, then four positions ahead as the informed set doubles each round. Both support non-power-of-two counts. Rank 0 is the root in both implementations.
+
+\textbf{Correctness and measurement.} For AllGather, rank $r$ contributes a \texttt{uint8} tensor filled with $r$; every rank checks every output block against its expected origin. For Broadcast, rank 0 contributes a tensor filled with 173 and every rank verifies that value. These checks run before timing. The test host was one Apple Silicon Mac running macOS and PyTorch 2.15 with CPU Gloo processes. A local launcher sets rank and rendezvous variables because \texttt{torchrun --standalone} stalled during IPv6 address resolution on this host.
+
+The sweep uses message sizes 1, 16, 64, and 1024 KiB at eight ranks, then rank counts 2, 4, and 8 at a fixed 64 KiB. Message size means \emph{input bytes per rank} in AllGather and root message bytes in Broadcast. The 1 MiB cap keeps the eight-rank AllGather output memory manageable on one laptop. For each configuration, we run one warmup and three timed repetitions. A barrier precedes each timed call. We measure each rank with \texttt{perf\_counter}; the completion time for one repetition is the largest rank-local duration. Taking that maximum with \texttt{all\_reduce} happens after the timed call. The CSV records the median of the three repetition times. There are 30 distinct configurations: six per algorithm.
+
+\section{Results}
+Table~\ref{tab:summary} gives selected values from the saved CSV. Figures~\ref{fig:ag-size}--\ref{fig:bc-ranks} show the complete required comparisons.
+
+\begin{table}[H]
+\centering
+\caption{Median completion time in milliseconds at eight ranks. Each point uses three timed repetitions.}
+\label{tab:summary}
+\begin{tabular}{lrrr}
+\toprule
+Algorithm & 1 KiB & 64 KiB & 1 MiB \\
+\midrule
+Ring AllGather & 3.206 & 5.175 & 20.966 \\
+Recursive doubling AllGather & 1.273 & 3.339 & 21.320 \\
+Swing AllGather & 1.426 & 3.872 & 21.615 \\
+Binary-tree Broadcast & 0.606 & 0.730 & 2.495 \\
+Binomial-tree Broadcast & 0.572 & 0.676 & 2.149 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{AllGather}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\linewidth]{figures/allgather_vs_message_size.pdf}
+\caption{AllGather completion time versus each rank's input size, with eight ranks.}
+\label{fig:ag-size}
+\end{figure}
+
+At eight ranks and 1 KiB, recursive doubling and Swing took 1.273 and 1.426 ms, while the seven-round ring took 3.206 ms. At 1 MiB the three measured times cluster near 21 ms. The small-message difference is consistent with ring's larger round count; the convergence at 1 MiB suggests that data movement, local tensor packing, and memory costs become more important. The 1 KiB ring point is slower than its 16 KiB point, which is a reminder that three repetitions on a shared laptop are noisy.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\linewidth]{figures/allgather_vs_ranks.pdf}
+\caption{AllGather completion time versus rank count for 64 KiB contributed by each rank.}
+\label{fig:ag-ranks}
+\end{figure}
+
+At 64 KiB per rank, all three AllGather implementations slowed as the count increased from 2 to 8. Ring rose from 0.275 to 5.175 ms; recursive doubling from 0.320 to 3.339 ms; Swing from 0.385 to 3.872 ms. More ranks mean more input blocks to distribute, and ring also needs more sequential rounds.
+
+\subsection{Broadcast}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\linewidth]{figures/broadcast_vs_message_size.pdf}
+\caption{Broadcast completion time versus root message size, with eight ranks.}
+\label{fig:bc-size}
+\end{figure}
+
+At eight ranks, both Broadcast variants remain below 1 ms through 64 KiB. At 1 MiB, the binary tree measured 2.495 ms and the binomial tree 2.149 ms. Unlike AllGather, only one rank contributes data, so these timings should not be compared as if the two operations move the same total data.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\linewidth]{figures/broadcast_vs_ranks.pdf}
+\caption{Broadcast completion time versus rank count for a 64 KiB root message.}
+\label{fig:bc-ranks}
+\end{figure}
+
+For 64 KiB, the binary tree rose from 0.193 to 0.730 ms and the binomial tree from 0.210 to 0.676 ms as ranks grew from 2 to 8. The schedules are close at this scale. These three-repeat, single-host results do not establish a general winner or test Swing's intended benefit on a physical ring or torus.
+
+\smallskip
+\textbf{AI usage.} AI assisted with code, checks, plots, and report drafting. The group is responsible for reviewing these before submission and the oral exam.
+
+\end{document}

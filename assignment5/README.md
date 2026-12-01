@@ -47,6 +47,9 @@ to remake the plots from the CSV without repeating the measurements. These are
 single-machine measurements, so they do not demonstrate Swing's advantage on
 a physical ring network.
 
+The submission report is `report.pdf`; its source is `report.tex`. Rebuild it
+from this directory with `tectonic report.tex` after changing the text or plots.
+
 On the tested Mac, `torchrun --standalone` stalled while resolving an IPv6
 rendezvous address before starting any worker processes. Use `run_local.py`
 for single-machine tests; it starts the same worker directly on each rank.
