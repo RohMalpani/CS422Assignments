@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import statistics
 import time
 
@@ -52,7 +53,16 @@ def main() -> None:
         parser.error("message-bytes and repeats must be positive; warmups cannot be negative")
 
     # The launcher supplies rank, world size, and rendezvous via env vars.
-    dist.init_process_group(backend="gloo")
+    # On a multi-host Ethernet ring, selecting an interface alone can let
+    # Gloo advertise its IPv6 link-local address without a usable scope ID.
+    # Bind its device to this host's explicit IPv4 address when supplied.
+    local_ipv4 = os.environ.get("GLOO_IPV4_ADDR")
+    if local_ipv4:
+        options = dist.ProcessGroupGloo._Options()
+        options._devices = [dist.ProcessGroupGloo.create_device(hostname=local_ipv4)]
+        dist.init_process_group(backend="gloo", pg_options=options)
+    else:
+        dist.init_process_group(backend="gloo")
     try:
         rank = dist.get_rank()
         world_size = dist.get_world_size()

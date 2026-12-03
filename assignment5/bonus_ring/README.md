@@ -107,6 +107,9 @@ direct n3 → n1 edge of this directed ring.
 Start the same algorithm and message size on all three hosts within a short
 time of each other. Each process waits for the others at rendezvous. The rank
 printed by `worker.py` is node index minus one. Run from `assignment5`:
+Use the updated `worker.py` and launchers on **every** host; the launchers bind
+Gloo to each host's `10.77.0.x` IPv4 address to avoid unusable IPv6 link-local
+addresses during Gloo's full-mesh connection.
 
 ```sh
 # Mac 1

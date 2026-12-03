@@ -21,4 +21,5 @@ python="$root_dir/.venv/bin/python"
 [[ -x "$python" ]] || { echo "Missing $python; create the venv on this Mac" >&2; exit 1; }
 export RANK=$((node - 1)) WORLD_SIZE=$count MASTER_ADDR=10.77.0.1 MASTER_PORT=29500
 export GLOO_SOCKET_IFNAME=$iface
+export GLOO_IPV4_ADDR="10.77.0.$node"
 exec "$python" "$root_dir/worker.py" --algorithm "$algorithm" --message-bytes "$bytes"
