@@ -24,7 +24,11 @@ also accept five nodes when those computers are available.
 2. Plug each Ethernet adapter into the switch. Use only the dedicated Ethernet
    adapters for this experiment. Leave them disconnected from other networks.
    Wi-Fi can remain available for remote login, but all experiment IPs are on
-   `10.77.0.0/24` and the scripts bind Gloo to Ethernet.
+   `10.77.0.0/24` and the scripts bind Gloo to Ethernet. Setup temporarily
+   disables IPv6 on the dedicated Ethernet adapter because Gloo otherwise
+   selected unreachable IPv6 link-local addresses during the three-host test.
+   Run setup from a local terminal or over Wi-Fi: changing the Windows adapter
+   binding restarts that adapter and interrupts an SSH session over Ethernet.
 3. Enable Remote Login (SSH) on the Macs and OpenSSH Server on Windows if you
    want to launch from another computer. SSH is optional; a terminal on each
    host works too. Make sure you can access each host before changing routes.
@@ -82,7 +86,7 @@ and undo. If script execution is blocked, start a session with
 .\bonus_ring\windows\Verify-Ring.ps1 -NodeIndex 3 -NodeCount 3 -InterfaceAlias 'Ethernet'
 ```
 
-The apply scripts save prior forwarding, redirect, and DHCP settings in
+The apply scripts save prior forwarding, redirect, IPv6, and DHCP settings in
 `bonus_ring/.state/` so their cleanup scripts can restore them. Keep that
 folder on each machine until cleanup. If setup stops partway through, run the
 matching cleanup script before trying again.
@@ -107,9 +111,10 @@ direct n3 → n1 edge of this directed ring.
 Start the same algorithm and message size on all three hosts within a short
 time of each other. Each process waits for the others at rendezvous. The rank
 printed by `worker.py` is node index minus one. Run from `assignment5`:
-Use the updated `worker.py` and launchers on **every** host; the launchers bind
-Gloo to each host's `10.77.0.x` IPv4 address to avoid unusable IPv6 link-local
-addresses during Gloo's full-mesh connection.
+Use the updated setup scripts on **every** host. If you applied an older
+version, first run its matching cleanup command below, then apply setup again
+with the correct MAC. This clears the old state file and disables IPv6 on the
+Ethernet adapter so Gloo uses the configured IPv4 addresses.
 
 ```sh
 # Mac 1

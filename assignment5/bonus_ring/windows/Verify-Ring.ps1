@@ -12,6 +12,7 @@ Get-NetAdapter -Name $InterfaceAlias | Format-Table Name,MacAddress,Status
 Get-NetIPAddress -InterfaceAlias $InterfaceAlias -AddressFamily IPv4 | Format-Table IPAddress,PrefixLength
 Write-Host '--- forwarding and next-neighbor ARP ---'
 Get-NetIPInterface -InterfaceAlias $InterfaceAlias -AddressFamily IPv4 | Format-Table InterfaceAlias,Forwarding,Dhcp
+Get-NetAdapterBinding -Name $InterfaceAlias -ComponentID ms_tcpip6 | Format-Table Name,ComponentID,Enabled
 Get-NetNeighbor -InterfaceAlias $InterfaceAlias -IPAddress "10.77.0.$next" | Format-Table IPAddress,LinkLayerAddress,State
 Write-Host '--- host routes ---'
 foreach ($dest in 1..$NodeCount) {

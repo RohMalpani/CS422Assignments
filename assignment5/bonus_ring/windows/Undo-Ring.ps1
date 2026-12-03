@@ -33,5 +33,9 @@ if ($state.OldDhcp -eq 'Enabled') {
 foreach ($name in @("CS422BonusRing-ICMP-n$NodeIndex", "CS422BonusRing-TCP-n$NodeIndex")) {
     Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 }
+if ($state.OldIpv6Binding -eq $true -and
+    -not (Get-NetAdapterBinding -Name $iface -ComponentID ms_tcpip6).Enabled) {
+    Enable-NetAdapterBinding -Name $iface -ComponentID ms_tcpip6 -Confirm:$false
+}
 Remove-Item $statePath
 Write-Host "Removed ring settings for n$NodeIndex."

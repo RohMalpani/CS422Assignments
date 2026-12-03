@@ -20,7 +20,7 @@ $statePath = Join-Path $stateDir "windows-n$NodeIndex-of-$NodeCount.json"
 $destinations = @(1..$NodeCount | Where-Object { $_ -ne $NodeIndex -and $_ -ne $next })
 
 Write-Host "n$NodeIndex on '$InterfaceAlias': add $localIp/24, pin $nextIp to $NextMac"
-Write-Host "Enable IPv4 forwarding and allow LAN ICMP/TCP through Windows Firewall."
+Write-Host "Disable IPv6 on this Ethernet adapter, enable IPv4 forwarding, and allow LAN ICMP/TCP."
 foreach ($dest in $destinations) { Write-Host "route 10.77.0.$dest/32 via $nextIp" }
 if (-not $Apply) {
     Write-Host 'DRY RUN: no settings changed. Re-run in Administrator PowerShell with -Apply.'
@@ -47,6 +47,7 @@ if ($priorNeighbor | Where-Object { $_.State -eq 'Permanent' }) {
 }
 
 $old = Get-NetIPInterface -InterfaceAlias $InterfaceAlias -AddressFamily IPv4
+$oldIpv6Binding = (Get-NetAdapterBinding -Name $InterfaceAlias -ComponentID ms_tcpip6).Enabled
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 [pscustomobject]@{
     NodeIndex = $NodeIndex
@@ -54,9 +55,21 @@ New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
     InterfaceAlias = $InterfaceAlias
     OldForwarding = [string]$old.Forwarding
     OldDhcp = [string]$old.Dhcp
+    OldIpv6Binding = [bool]$oldIpv6Binding
 } | ConvertTo-Json | Set-Content -Path $statePath -Encoding UTF8
 Write-Host "Saved prior interface settings to $statePath"
 
+if ($oldIpv6Binding) {
+    # Changing this binding restarts the adapter, so do it before adding IP/routes.
+    Disable-NetAdapterBinding -Name $InterfaceAlias -ComponentID ms_tcpip6 -Confirm:$false
+    for ($attempt = 0; $attempt -lt 15; $attempt++) {
+        if ((Get-NetAdapter -Name $InterfaceAlias).Status -eq 'Up') { break }
+        Start-Sleep -Seconds 1
+    }
+    if ((Get-NetAdapter -Name $InterfaceAlias).Status -ne 'Up') {
+        throw "Adapter $InterfaceAlias did not come back up; run Undo-Ring.ps1."
+    }
+}
 New-NetIPAddress -InterfaceAlias $InterfaceAlias -IPAddress $localIp -PrefixLength 24 -PolicyStore ActiveStore | Out-Null
 Set-NetIPInterface -InterfaceAlias $InterfaceAlias -AddressFamily IPv4 -Forwarding Enabled
 $existing = Get-NetNeighbor -InterfaceAlias $InterfaceAlias -IPAddress $nextIp -ErrorAction SilentlyContinue

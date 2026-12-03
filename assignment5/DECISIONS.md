@@ -21,6 +21,7 @@
 - Use a dedicated `10.77.0.0/24` Ethernet subnet, next-neighbor static ARP,
   and `/32` routes for the bonus ring rehearsal. Keep setup dry-run by default
   and save prior host settings for cleanup.
-- Bind Gloo to each host's explicit Ethernet IPv4 address in the bonus
-  launchers because interface selection alone advertised an IPv6 link-local
-  address that timed out in the three-host test.
+- Temporarily disable IPv6 on only the dedicated Ethernet adapters for the
+  bonus run and restore its prior state in cleanup. Gloo selected IPv6
+  link-local addresses despite an attempted per-worker IPv4 option; the
+  installed PyTorch version ignored that backend option.

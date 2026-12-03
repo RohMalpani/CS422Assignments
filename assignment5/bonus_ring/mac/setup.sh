@@ -25,9 +25,19 @@ root_dir=$(cd "$(dirname "$0")/.." && pwd)
 state="$root_dir/.state/mac-n${node}-of-${count}.env"
 
 ifconfig "$iface" >/dev/null
+service=$(networksetup -listnetworkserviceorder | awk -v device="$iface" '
+  /^\([0-9]+\) / { service=substr($0, index($0, ") ") + 2) }
+  index($0, "Device: " device ")") { print service; exit }
+')
+[[ -n "$service" ]] || { echo "No macOS network service found for $iface" >&2; exit 1; }
+old_ipv6=$(networksetup -getinfo "$service" | sed -n 's/^IPv6: //p')
+[[ "$old_ipv6" == Automatic || "$old_ipv6" == Off ]] || {
+  echo "IPv6 mode on $service is '$old_ipv6'; only Automatic/Off can be safely restored" >&2
+  exit 1
+}
 if [[ "$mode" == --dry-run ]]; then
   echo "DRY RUN for n$node on $iface: add $local_ip/24, pin $next_ip to $next_mac"
-  echo "Enable IPv4 forwarding; disable sending/accepting ICMP redirects."
+  echo "Disable IPv6 on Ethernet service '$service'; enable IPv4 forwarding and disable ICMP redirects."
   for (( dest=1; dest<=count; dest++ )); do
     if (( dest != node && dest != next )); then
       echo "route 10.77.0.$dest/32 via $next_ip"
@@ -58,9 +68,13 @@ mkdir -p "$(dirname "$state")"
   printf 'OLD_FORWARDING=%s\n' "$(sysctl -n net.inet.ip.forwarding)"
   printf 'OLD_REDIRECT=%s\n' "$(sysctl -n net.inet.ip.redirect)"
   printf 'OLD_DROP_REDIRECT=%s\n' "$(sysctl -n net.inet.icmp.drop_redirect)"
+  printf 'IPV6_SERVICE=%q\nOLD_IPV6=%q\n' "$service" "$old_ipv6"
 } > "$state"
 
 echo "Saved prior settings to $state"
+if [[ "$old_ipv6" == Automatic ]]; then
+  networksetup -setv6off "$service"
+fi
 ifconfig "$iface" inet "$local_ip/24" alias
 arp -S "$next_ip" "$next_mac" ifscope "$iface"
 for (( dest=1; dest<=count; dest++ )); do

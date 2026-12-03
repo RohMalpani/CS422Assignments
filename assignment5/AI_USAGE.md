@@ -9,5 +9,6 @@ submission and the oral exam.
 AI also drafted the optional Mac and Windows network setup and launch scripts
 in `bonus_ring/`. The group must test forwarding and captures on the physical
 machines before using network measurements in the report.
-AI also diagnosed a Gloo IPv6 link-local timeout and updated the worker and
-launchers to select each host's assigned Ethernet IPv4 address.
+AI also diagnosed a Gloo IPv6 link-local timeout, found that the installed
+PyTorch version ignored the attempted IPv4 process-group option, and updated
+the setup/cleanup scripts to use IPv4 on the dedicated Ethernet adapters.

@@ -25,5 +25,8 @@ ifconfig "$IFACE" inet "10.77.0.$NODE" -alias || true
 sysctl "net.inet.ip.forwarding=$OLD_FORWARDING"
 sysctl "net.inet.ip.redirect=$OLD_REDIRECT"
 sysctl "net.inet.icmp.drop_redirect=$OLD_DROP_REDIRECT"
+if [[ "${OLD_IPV6:-}" == Automatic ]]; then
+  networksetup -setv6automatic "$IPV6_SERVICE"
+fi
 rm "$state"
 echo "Removed ring settings for n$NODE."

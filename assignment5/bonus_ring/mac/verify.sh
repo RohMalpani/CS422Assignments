@@ -11,6 +11,8 @@ next=$((node % count + 1))
 
 echo "--- $iface address and MAC ---"
 ifconfig "$iface" | grep -E 'ether |inet '
+echo "--- IPv6 addresses (should be absent on this Ethernet adapter) ---"
+ifconfig "$iface" | grep 'inet6 ' || true
 echo "--- next-neighbor ARP entry ---"
 arp -n -i "$iface" "10.77.0.$next"
 echo "--- IPv4 forwarding and redirects ---"
