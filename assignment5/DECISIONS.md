@@ -18,3 +18,6 @@
   slowest-rank times to CSV before plotting, so figures can be regenerated.
 - Cap the local message-size sweep at 1 MiB per rank to keep eight-rank
   AllGather memory use manageable on one laptop.
+- Use a dedicated `10.77.0.0/24` Ethernet subnet, next-neighbor static ARP,
+  and `/32` routes for the bonus ring rehearsal. Keep setup dry-run by default
+  and save prior host settings for cleanup.

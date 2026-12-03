@@ -64,6 +64,8 @@ Structure:
 - `plot_results.py`: generate the four PDF plots.
 - `results/`: recorded experiment data.
 - `figures/`: plots for the report.
+- `bonus_ring/`: reversible Mac/Windows setup, verification, capture, and
+  per-host launch scripts for the isolated Ethernet bonus rehearsal.
 
 Swing follows the peer selection in [De Sensi et al., *Swing: Short-cutting
 Rings for Higher Bandwidth Allreduce*](https://www.usenix.org/system/files/nsdi24-de-sensi.pdf).
