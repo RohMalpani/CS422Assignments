@@ -22,4 +22,5 @@ python="$root_dir/.venv/bin/python"
 export RANK=$((node - 1)) WORLD_SIZE=$count MASTER_ADDR=10.77.0.1 MASTER_PORT=29500
 export GLOO_SOCKET_IFNAME=$iface
 export BONUS_RING_RUN=1
+export BONUS_RING_IP="10.77.0.$node"
 exec "$python" "$root_dir/worker.py" --algorithm "$algorithm" --message-bytes "$bytes"

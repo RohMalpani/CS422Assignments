@@ -3,6 +3,7 @@
 import argparse
 from datetime import timedelta
 import json
+import ipaddress
 import os
 import statistics
 import sys
@@ -25,6 +26,20 @@ ALGORITHMS = {
 }
 
 BROADCAST = {"binary-tree", "binomial-tree"}
+
+
+def init_bonus_group(local_ip: str) -> None:
+    """Construct Gloo directly: some PyTorch versions ignore Gloo pg_options."""
+    address = str(ipaddress.IPv4Address(local_ip))
+
+    def create_backend(store, rank, world_size, timeout):
+        options = dist.ProcessGroupGloo._Options()
+        options._timeout = timeout
+        options._devices = [dist.ProcessGroupGloo.create_device(hostname=address)]
+        return dist.ProcessGroupGloo(store, rank, world_size, options)
+
+    dist.Backend.register_backend("ring_gloo", create_backend, devices=["cpu"])
+    dist.init_process_group(backend="ring_gloo", timeout=timedelta(seconds=90))
 
 
 def check_result(blocks: list[torch.Tensor], world_size: int) -> None:
@@ -57,17 +72,20 @@ def main() -> None:
     # The launcher supplies rank, world size, and rendezvous via env vars.
     bonus_run = os.environ.get("BONUS_RING_RUN") == "1"
     if bonus_run:
+        local_ip = os.environ.get("BONUS_RING_IP")
+        if not local_ip:
+            parser.error("BONUS_RING_IP is required; update and use the bonus rank launcher")
         print(
             f"[rank {os.environ['RANK']}] connecting to "
             f"{os.environ['MASTER_ADDR']}:{os.environ['MASTER_PORT']} "
-            f"on {os.environ['GLOO_SOCKET_IFNAME']}",
+            f"with Gloo bound to {local_ip} "
+            f"on {os.environ['GLOO_SOCKET_IFNAME']} (90s timeout)",
             file=sys.stderr,
             flush=True,
         )
-    dist.init_process_group(
-        backend="gloo",
-        timeout=timedelta(seconds=90) if bonus_run else None,
-    )
+        init_bonus_group(local_ip)
+    else:
+        dist.init_process_group(backend="gloo")
     if bonus_run:
         print(f"[rank {dist.get_rank()}] Gloo connected", file=sys.stderr, flush=True)
     try:
@@ -85,6 +103,10 @@ def main() -> None:
             check_broadcast_result(output, args.message_bytes)
         else:
             check_result(output, world_size)
+
+        if bonus_run:
+            print(f"[rank {rank}] correctness passed; warming up and measuring",
+                  file=sys.stderr, flush=True)
 
         for _ in range(args.warmups):
             algorithm(local_block)

@@ -108,6 +108,16 @@ direct n3 → n1 edge of this directed ring.
 
 ## Run the collectives
 
+Update `worker.py` and the rank launchers on every computer before running.
+The launchers set `BONUS_RING_IP=10.77.0.<node>` so Gloo binds to that exact
+IPv4 address. Selecting only an Ethernet interface is insufficient when it
+also has an automatically assigned `169.254.x.x` address. The worker uses a
+registered backend factory to pass the explicit device directly to Gloo;
+some PyTorch versions ignore Gloo options supplied to `init_process_group`.
+This still uses Gloo for all communication. Startup messages show the selected
+IP, successful initialization, and correctness completion. Initialization and
+Gloo operations use a 90-second timeout for bonus runs.
+
 Start the same algorithm and message size on all three hosts within a short
 time of each other. Each process waits for the others at rendezvous. The rank
 printed by `worker.py` is node index minus one. Run from `assignment5`:
