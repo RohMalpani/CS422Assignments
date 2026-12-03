@@ -139,6 +139,11 @@ support three or five hosts.
 processes. For the network experiment, run the per-host launchers above and
 record each configuration's rank-0 output in your results.
 
+Each launcher first prints `[rank N] connecting ...`, then `[rank N] Gloo
+connected` once all ranks have established their process group. Rank 0 prints
+the final timing result; the other ranks return to the prompt without a result
+line. If a rank never connects, Gloo exits with a timeout after 90 seconds.
+
 ## Undo
 
 Run cleanup on each host before disconnecting the switch or repurposing its

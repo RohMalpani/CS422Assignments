@@ -1,8 +1,11 @@
 """Run and measure one AllGather algorithm in each rank."""
 
 import argparse
+from datetime import timedelta
 import json
+import os
 import statistics
+import sys
 import time
 
 import torch
@@ -52,7 +55,21 @@ def main() -> None:
         parser.error("message-bytes and repeats must be positive; warmups cannot be negative")
 
     # The launcher supplies rank, world size, and rendezvous via env vars.
-    dist.init_process_group(backend="gloo")
+    bonus_run = os.environ.get("BONUS_RING_RUN") == "1"
+    if bonus_run:
+        print(
+            f"[rank {os.environ['RANK']}] connecting to "
+            f"{os.environ['MASTER_ADDR']}:{os.environ['MASTER_PORT']} "
+            f"on {os.environ['GLOO_SOCKET_IFNAME']}",
+            file=sys.stderr,
+            flush=True,
+        )
+    dist.init_process_group(
+        backend="gloo",
+        timeout=timedelta(seconds=90) if bonus_run else None,
+    )
+    if bonus_run:
+        print(f"[rank {dist.get_rank()}] Gloo connected", file=sys.stderr, flush=True)
     try:
         rank = dist.get_rank()
         world_size = dist.get_world_size()

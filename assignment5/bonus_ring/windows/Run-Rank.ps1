@@ -20,5 +20,6 @@ $env:WORLD_SIZE = [string]$NodeCount
 $env:MASTER_ADDR = '10.77.0.1'
 $env:MASTER_PORT = '29500'
 $env:GLOO_SOCKET_IFNAME = $InterfaceAlias
+$env:BONUS_RING_RUN = '1'
 & $python $worker --algorithm $Algorithm --message-bytes $MessageBytes
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
