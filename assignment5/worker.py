@@ -15,6 +15,7 @@ import torch.distributed as dist
 from allgather.algorithms import (recursive_doubling_allgather, ring_allgather,
                                   swing_allgather)
 from broadcast.algorithms import binary_tree_broadcast, binomial_tree_broadcast
+from portable_store import PortableStore
 
 
 ALGORITHMS = {
@@ -36,7 +37,8 @@ def init_bonus_group(local_ip: str) -> None:
         options = dist.ProcessGroupGloo._Options()
         options._timeout = timeout
         options._devices = [dist.ProcessGroupGloo.create_device(hostname=address)]
-        return dist.ProcessGroupGloo(store, rank, world_size, options)
+        # PortableStore lets macOS and Windows ranks read each other's addresses.
+        return dist.ProcessGroupGloo(PortableStore(store), rank, world_size, options)
 
     dist.Backend.register_backend("ring_gloo", create_backend, devices=["cpu"])
     dist.init_process_group(backend="ring_gloo", timeout=timedelta(seconds=90))

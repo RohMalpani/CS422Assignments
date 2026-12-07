@@ -12,3 +12,6 @@ machines before using network measurements in the report.
 AI also diagnosed a Gloo IPv6 link-local timeout, found that the installed
 PyTorch version ignored the attempted IPv4 process-group option, and updated
 the setup/cleanup scripts to use IPv4 on the dedicated Ethernet adapters.
+AI also traced the remaining Windows/macOS Gloo failure to the OS-specific
+`sockaddr` byte layout in Gloo's address exchange (by logging store traffic)
+and wrote `portable_store.py` with unit tests to translate it.

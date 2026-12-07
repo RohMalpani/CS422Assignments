@@ -25,3 +25,14 @@
   bonus run and restore its prior state in cleanup. Gloo selected IPv6
   link-local addresses despite an attempted per-worker IPv4 option; the
   installed PyTorch version ignored that backend option.
+- Wrap the Gloo rendezvous store in `PortableStore` (`portable_store.py`) so
+  macOS and Windows ranks can connect. Gloo publishes each peer address as a
+  raw 136-byte `sockaddr_storage` + sequence-number record; macOS writes
+  `[sa_len=16][family=2]` and Windows writes `family=2` as a 2-byte value, so
+  each side read the other's address family as garbage (Windows crashed in
+  `connectContexts`, the Mac aborted with "Cannot close pair while waiting on
+  connection"). Mac-to-Mac runs through the Windows router worked, which
+  ruled out routing and firewalls. Confirmed the record format by logging a
+  local Windows run's store traffic; the wrapper stores the Windows/Linux
+  layout and converts on macOS. Only the first two bytes differ, since port
+  and IPv4 address sit at the same offsets on both.
