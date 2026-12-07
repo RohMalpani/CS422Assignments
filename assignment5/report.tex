@@ -27,7 +27,7 @@ The source, saved measurements, and plots are in that folder. The relevant funct
   \item Ring AllGather: \code{allgather/algorithms.py\#L11-L41}{\texttt{ring\_allgather}, lines 11--41}.
   \item Recursive doubling and Swing partner schedules: \code{allgather/algorithms.py\#L44-L86}{\texttt{\_exchange\_plan}, lines 44--86}; point-to-point exchange: \code{allgather/algorithms.py\#L89-L115}{lines 89--115}.
   \item Binary-tree and binomial-tree Broadcast: \code{broadcast/algorithms.py\#L7-L43}{\texttt{broadcast/algorithms.py}, lines 7--43}.
-  \item Correctness checks and timing: \code{worker.py\#L27-L106}{\texttt{worker.py}, lines 27--106}; local rank launcher: \code{run_local.py\#L11-L61}{\texttt{run\_local.py}, lines 11--61}.
+  \item Correctness checks: \code{worker.py\#L47-L59}{\texttt{worker.py}, lines 47--59}; timing and results: \code{worker.py\#L93-L147}{lines 93--147}; local rank launcher: \code{run_local.py\#L11-L61}{\texttt{run\_local.py}, lines 11--61}.
   \item Experiment sweep and CSV: \code{run_all.py\#L13-L63}{\texttt{run\_all.py}, lines 13--63}; plotting: \code{plot_results.py\#L21-L74}{\texttt{plot\_results.py}, lines 21--74}.
 \end{itemize}
 
@@ -107,7 +107,7 @@ At eight ranks, both Broadcast variants remain below 1 ms through 64 KiB. At 1 M
 \label{fig:bc-ranks}
 \end{figure}
 
-For 64 KiB, the binary tree rose from 0.193 to 0.730 ms and the binomial tree from 0.210 to 0.676 ms as ranks grew from 2 to 8. The schedules are close at this scale. These three-repeat, single-host results do not establish a general winner or test Swing's intended benefit on a physical ring or torus.
+For 64 KiB, the binary tree rose from 0.193 to 0.730 ms and the binomial tree from 0.210 to 0.676 ms as ranks grew from 2 to 8. The schedules are close at this scale. These three-repeat, single-host results do not establish a general winner across machines or network conditions.
 
 \smallskip
 \textbf{AI usage.} AI assisted with code, checks, plots, and report drafting. The group is responsible for reviewing these before submission and the oral exam.
