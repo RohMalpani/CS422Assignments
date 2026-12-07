@@ -1,5 +1,21 @@
 # Bonus ring: three-host rehearsal
 
+> **Mixed macOS/Windows Gloo limitation:** The network setup and forwarding
+> work with two Macs and one Windows PC, and a two-rank Mac-to-Mac Gloo run
+> succeeds through the Windows router. A native Windows rank cannot join the
+> Mac ranks with the tested PyTorch Gloo `uv` transport: Gloo exchanges raw
+> `sockaddr_storage` bytes, whose IPv4 address-family layout differs between
+> macOS and Windows. The observed mixed-OS run aborts in `uv/pair.cc` while
+> connecting peers, before the AllGather algorithm starts. For the collective
+> demonstration, use machines running the same OS (for example, additional
+> Macs), or run every rank in compatible Linux environments with Ethernet
+> connectivity. Retrying the native Windows rank, changing the message size,
+> or adjusting the ring routes will not fix this transport mismatch.
+
+> Source: [Gloo UV address serialization](https://github.com/pytorch/gloo/blob/main/gloo/transport/uv/address.cc),
+> [Apple `sockaddr_in` layout](https://developer.apple.com/library/archive/documentation/NetworkingInternet/Conceptual/NetworkingTopics/Articles/UsingSocketsandSocketStreams.html),
+> [Windows `sockaddr_in` layout](https://learn.microsoft.com/en-us/windows/win32/winsock/sockaddr-2).
+
 These scripts configure the **isolated Ethernet adapters** on two Macs and one
 Windows computer. They create a directed logical ring over the shared switch:
 

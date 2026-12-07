@@ -25,3 +25,8 @@
   bonus run and restore its prior state in cleanup. Gloo selected IPv6
   link-local addresses despite an attempted per-worker IPv4 option; the
   installed PyTorch version ignored that backend option.
+- Keep the three-host network setup as a routing rehearsal, but use ranks on
+  one operating system for collective experiments. Native macOS/Windows Gloo
+  UV peers exchange raw platform-specific socket-address bytes and failed
+  before the algorithm began, while Mac-to-Mac Gloo through the Windows router
+  succeeded.
