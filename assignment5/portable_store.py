@@ -19,6 +19,7 @@ after the 4-byte sequence number, which Windows leaves uninitialized.
 Found by logging the store traffic of a local Windows run: see DECISIONS.md.
 """
 
+import os
 import re
 import sys
 
@@ -46,6 +47,26 @@ def _convert(value: bytes, to_store: bool, bsd_layout: bool) -> bytes:
     return bytes(data)
 
 
+def _describe(value: bytes) -> str:
+    """Length plus, per 136-byte record, its first 8 bytes and sequence bytes."""
+    if len(value) % RECORD_SIZE:
+        return f"len={len(value)} head={value[:16].hex(' ')} (not a multiple of {RECORD_SIZE})"
+    records = " | ".join(
+        f"{value[i:i + 8].hex(' ')} .. seq {value[i + 128:i + 136].hex(' ')}"
+        for i in range(0, len(value), RECORD_SIZE))
+    return f"len={len(value)} {records}"
+
+
+def _debug(op: str, key: str, before: bytes, after: bytes) -> None:
+    """With BONUS_STORE_DEBUG=1, print each address record exchanged."""
+    if os.environ.get("BONUS_STORE_DEBUG") != "1":
+        return
+    rank = os.environ.get("RANK", "?")
+    print(f"[rank {rank} {sys.platform}] {op} {key!r}\n"
+          f"    before: {_describe(before)}\n    after:  {_describe(after)}",
+          file=sys.stderr, flush=True)
+
+
 def to_store(value: bytes, bsd_layout: bool = sys.platform == "darwin") -> bytes:
     """Local Gloo address bytes -> the shared Windows/Linux layout."""
     return _convert(value, True, bsd_layout)
@@ -65,13 +86,17 @@ class PortableStore(dist.Store):
 
     def set(self, key, value):
         if ADDRESS_KEY.search(key):
-            value = to_store(bytes(value))
+            local = bytes(value)
+            value = to_store(local)
+            _debug("SET", key, local, value)
         return self.inner.set(key, value)
 
     def get(self, key):
         value = self.inner.get(key)
         if ADDRESS_KEY.search(key):
-            value = from_store(bytes(value))
+            stored = bytes(value)
+            value = from_store(stored)
+            _debug("GET", key, stored, value)
         return value
 
     # Everything else goes straight to the real store.

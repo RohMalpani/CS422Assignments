@@ -36,3 +36,9 @@
   local Windows run's store traffic; the wrapper stores the Windows/Linux
   layout and converts on macOS. Only the first two bytes differ, since port
   and IPv4 address sit at the same offsets on both.
+- Keep `PortableStore` records at 136 bytes. A brief 68-byte variant was
+  reverted: logging a Windows 3-rank run shows Windows writes 136-byte
+  records (272 bytes for two peers, sequence number at byte 128), and the
+  68-byte variant reproduced the `136 vs 68` failure exactly. Set
+  `BONUS_STORE_DEBUG=1` to print every address record each rank writes and
+  reads, before and after conversion, instead of inferring sizes from errors.
