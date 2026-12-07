@@ -12,7 +12,3 @@ machines before using network measurements in the report.
 AI also diagnosed a Gloo IPv6 link-local timeout, found that the installed
 PyTorch version ignored the attempted IPv4 process-group option, and updated
 the setup/cleanup scripts to use IPv4 on the dedicated Ethernet adapters.
-AI inspected Gloo's UV address serialization and platform socket layouts to
-explain the mixed macOS/Windows connection failure. This diagnosis is based on
-the source code and the group's three-host and two-host runs; a same-OS
-five-host collective run has not yet been demonstrated.
