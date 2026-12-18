@@ -1,7 +1,8 @@
-# Bonus ring: three-host rehearsal
+# Bonus ring: three- or four-host setup
 
-These scripts configure the **isolated Ethernet adapters** on two Macs and one
-Windows computer. They create a directed logical ring over the shared switch:
+These scripts configure **isolated Ethernet adapters** on Macs and Windows
+computers. The earlier three-host example creates this directed logical ring
+over the shared switch:
 
 | Node | Computer | Ethernet IP | Sends toward |
 | --- | --- | --- | --- |
@@ -12,9 +13,9 @@ Windows computer. They create a directed logical ring over the shared switch:
 For example, n1's packets for n3 go **n1 → n2 → n3**, even though all three
 adapters share a switch. A `/32` host route picks n2 as the next hop; a static
 ARP entry pins n2's Ethernet MAC; IP forwarding lets n2 pass the packet on.
-The three-host setup is a rehearsal. The assignment's five-host bonus still
-requires two more computers and a five-host demonstration. The setup scripts
-also accept five nodes when those computers are available.
+The three-host commands below describe the configuration that was tested.
+The instructor also accepts a four-host demonstration. The scripts support
+three, four, or five hosts.
 
 ## Before applying anything
 
@@ -141,9 +142,28 @@ Ethernet adapter so Gloo uses the configured IPv4 addresses.
 Repeat with `binary-tree` and `binomial-tree`. Rank 0 prints the median time
 after correctness checks, two warmups, and five measured runs. Recursive
 doubling and Swing require a power-of-two rank count in this implementation,
-so they cannot run with three or five ranks; use a two-host run or add a fourth
-host for those algorithms. The setup commands for the ring topology itself
-support three or five hosts.
+so they cannot run with three or five ranks; use a two- or four-host run for
+those algorithms. The ring setup commands support three, four, or five hosts.
+
+## Four-host mapping
+
+For a four-host run, use node count `4` in every setup, verify, rank-launch,
+and cleanup command. The next-hop MAC passed to setup follows this cycle:
+
+| Node | IP | Next hop | Next MAC to pass |
+| --- | --- | --- | --- |
+| n1 | `10.77.0.1` | n2 | n2 Ethernet MAC |
+| n2 | `10.77.0.2` | n3 | n3 Ethernet MAC |
+| n3 | `10.77.0.3` | n4 | n4 Ethernet MAC |
+| n4 | `10.77.0.4` | n1 | n1 Ethernet MAC |
+
+If a three-host setup is still applied, undo it with its original node count
+`3` before applying the four-host setup. For the current n1 Mac and n2 Windows
+arrangement, use `mac/setup.sh 1 4 IFACE 9c:eb:e8:71:44:83 --apply` on n1
+and `windows/Setup-Ring.ps1 -NodeIndex 2 -NodeCount 4 -InterfaceAlias
+'ETHERNET' -NextMac 'N3_MAC' -Apply` on n2, after substituting real interface
+names and n3's Ethernet MAC. On n3 use n4's MAC, and on n4 use n1's MAC.
+Run the commands without `--apply` or `-Apply` first to inspect the plan.
 
 `run_all.py` is a **single-machine** benchmark and does not launch remote
 processes. For the network experiment, run the per-host launchers above and

@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)][ValidateRange(1,5)][int]$NodeIndex,
-    [Parameter(Mandatory)][ValidateSet(3,5)][int]$NodeCount,
+    [Parameter(Mandatory)][ValidateSet(3,4,5)][int]$NodeCount,
     [Parameter(Mandatory)][string]$InterfaceAlias
 )
 $ErrorActionPreference = 'Stop'
