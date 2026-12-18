@@ -187,99 +187,6 @@ the others over `10.77.0.x`. Capture n1-to-n4 traffic on n2 and n3: the
 packets should traverse `n1 -> n2 -> n3 -> n4`, with the destination Ethernet
 MAC and IP TTL changing at each forwarding host.
 
-### Show the route and ARP entries
-
-Replace `enX` and `Ethernet 3` with the actual Ethernet interface names.
-On n1 and n2, the route to n4 should point to the next node, and the ARP
-entry should contain that next node's Ethernet MAC. Show each Mac's own
-Ethernet MAC with `ifconfig enX | grep ether` so the entries can be compared:
-
-```sh
-# n1: destination n4 goes via n2
-route -n get 10.77.0.4
-arp -n -i enX 10.77.0.2
-
-# n2: destination n4 goes via n3
-route -n get 10.77.0.4
-arp -n -i enX 10.77.0.3
-```
-
-On Windows n3, the next-neighbor entry must contain n4's MAC. Its `/32`
-route back to n1 must also use n4 as the next hop:
-
-```powershell
-Get-NetAdapter -Name 'Ethernet 3' | Format-Table Name,MacAddress
-Get-NetNeighbor -InterfaceAlias 'Ethernet 3' -IPAddress 10.77.0.4 |
-    Format-Table IPAddress,LinkLayerAddress,State
-Get-NetRoute -InterfaceAlias 'Ethernet 3' -DestinationPrefix '10.77.0.1/32' |
-    Format-Table DestinationPrefix,NextHop,InterfaceAlias
-```
-
-On n4, show its neighbor entry for n1. Use the command for n4's operating
-system:
-
-```sh
-arp -n -i enX 10.77.0.1
-```
-
-```powershell
-Get-NetNeighbor -InterfaceAlias 'ADAPTER' -IPAddress 10.77.0.1 |
-    Format-Table IPAddress,LinkLayerAddress,State
-```
-
-ARP and routes show the configured next hops; the packet captures below
-show which hops were actually used.
-
-### Show the packets crossing n2 and n3
-
-Open a terminal on Mac n2 and start this capture before sending traffic:
-
-```sh
-sudo ./bonus_ring/mac/capture.sh enX 1 4
-```
-
-In an **Administrator PowerShell** on Windows n3, use the built-in Packet
-Monitor to capture ICMP between n1 and n4. Start before the ping, then run
-the stop and conversion commands afterward:
-
-```powershell
-pktmon filter remove
-pktmon filter add RingProof -i 10.77.0.1 10.77.0.4 -t ICMP
-pktmon start --capture --comp nics --pkt-size 0 --file-name "$env:TEMP\n3-ring.etl"
-```
-
-Then ping n4 from Mac n1:
-
-```sh
-ping -c 3 10.77.0.4
-```
-
-Now stop the n2 capture with Ctrl-C, and on n3 run:
-
-```powershell
-pktmon stop
-pktmon etl2txt "$env:TEMP\n3-ring.etl" --out "$env:TEMP\n3-ring.txt" --verbose 3
-Get-Content "$env:TEMP\n3-ring.txt"
-```
-
-Follow one echo request with IP source `10.77.0.1` and destination
-`10.77.0.4`. At n2, the incoming Ethernet frame should have MACs
-**n1 -> n2** and the forwarded frame **n2 -> n3**. At n3, the corresponding
-frames should have MACs **n2 -> n3** and **n3 -> n4**. The IP source and
-destination stay `10.77.0.1 -> 10.77.0.4`; TTL decreases by one at each
-router. If the Windows text view is hard to read, convert the same capture
-with `pktmon etl2pcap "$env:TEMP\n3-ring.etl" --out "$env:TEMP\n3-ring.pcapng"`
-and inspect the Ethernet and IP headers in Wireshark. Save the terminal
-output or capture file for the demonstration.
-
-To show the actual collective's packets, run the same capture on n2 with
-`sudo tcpdump -enni enX -vv 'tcp and host 10.77.0.1 and host 10.77.0.4'`
-while all four ranks run the same algorithm. On n3, repeat the Packet
-Monitor commands with `-t TCP` instead of `-t ICMP` and a different ETL
-file name to capture the Gloo run. The ping capture gives a clear hop-by-hop
-TTL example; the TCP capture ties the route to Gloo's traffic.
-[Packet Monitor command reference](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/pktmon).
-
 Run the same algorithm and message size on all four hosts. For example, use
 `./bonus_ring/mac/run_rank.sh 1 4 IFACE ring 1024` on n1, the same command
 with node index `2` on n2, and the appropriate Mac or Windows rank launcher
@@ -302,7 +209,7 @@ sudo ./bonus_ring/mac/cleanup.sh 2 3  # Mac 2
 .\bonus_ring\windows\Undo-Ring.ps1 -NodeIndex 3 -NodeCount 3
 ```
 
-For a four-host setup, use `4` as the count on each host's matching cleanup
-command; n4 also needs cleanup. The Mac shell scripts have been checked
-locally for syntax and dry-run behavior. Actual four-host forwarding and
-Windows packet capture must be checked on the connected machines.
+The Mac shell scripts have been checked locally for syntax and dry-run
+behavior. Actual forwarding and Windows PowerShell behavior still require
+testing on your three connected machines; inspect `verify` and the capture
+before taking benchmark measurements.
