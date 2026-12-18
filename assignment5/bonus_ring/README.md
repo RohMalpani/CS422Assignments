@@ -1,8 +1,7 @@
-# Bonus ring: three- or four-host setup
+# Bonus ring: three-host rehearsal
 
-The three-host example configures the **isolated Ethernet adapters** on two
-Macs and one Windows computer. The scripts create a directed logical ring
-over the shared switch:
+These scripts configure the **isolated Ethernet adapters** on two Macs and one
+Windows computer. They create a directed logical ring over the shared switch:
 
 | Node | Computer | Ethernet IP | Sends toward |
 | --- | --- | --- | --- |
@@ -13,9 +12,9 @@ over the shared switch:
 For example, n1's packets for n3 go **n1 → n2 → n3**, even though all three
 adapters share a switch. A `/32` host route picks n2 as the next hop; a static
 ARP entry pins n2's Ethernet MAC; IP forwarding lets n2 pass the packet on.
-The three-host setup below is the configuration already tested. The instructor
-also accepts a four-host demonstration; follow the four-host section below
-when adding n4. The setup scripts also accept five nodes.
+The three-host setup is a rehearsal. The assignment's five-host bonus still
+requires two more computers and a five-host demonstration. The setup scripts
+also accept five nodes when those computers are available.
 
 ## Before applying anything
 
@@ -24,10 +23,10 @@ when adding n4. The setup scripts also accept five nodes.
    access is available. The venv is **per machine** and is not copied.
 2. Plug each Ethernet adapter into the switch. Use only the dedicated Ethernet
    adapters for this experiment. Leave them disconnected from other networks.
-   Wi-Fi can remain available during setup for remote login, but all experiment IPs are on
+   Wi-Fi can remain available for remote login, but all experiment IPs are on
    `10.77.0.0/24` and the scripts bind Gloo to Ethernet. Setup temporarily
    disables IPv6 on the dedicated Ethernet adapter because Gloo otherwise
-   selected unreachable IPv6 link-local addresses during testing.
+   selected unreachable IPv6 link-local addresses during the three-host test.
    Run setup from a local terminal or over Wi-Fi: changing the Windows adapter
    binding restarts that adapter and interrupts an SSH session over Ethernet.
 3. Enable Remote Login (SSH) on the Macs and OpenSSH Server on Windows if you
@@ -38,7 +37,7 @@ when adding n4. The setup scripts also accept five nodes.
    - macOS: `networksetup -listallhardwareports`, then `ifconfig enX`.
    - Windows PowerShell: `Get-NetAdapter | Format-Table Name,MacAddress,Status`.
 
-   Write down every participating node's Ethernet MAC. Each setup command needs the **next node's**
+   Write down n1, n2, and n3 MACs. Each setup command needs the **next node's**
    MAC, not its own. Do not use the Wi-Fi MAC.
 
 On each Mac, from `assignment5`:
@@ -142,9 +141,9 @@ Ethernet adapter so Gloo uses the configured IPv4 addresses.
 Repeat with `binary-tree` and `binomial-tree`. Rank 0 prints the median time
 after correctness checks, two warmups, and five measured runs. Recursive
 doubling and Swing require a power-of-two rank count in this implementation,
-so they cannot run with three or five ranks; use a two- or four-host run for
-those algorithms. The setup commands for the ring topology support three,
-four, or five hosts.
+so they cannot run with three or five ranks; use a two-host run or add a fourth
+host for those algorithms. The setup commands for the ring topology itself
+support three or five hosts.
 
 `run_all.py` is a **single-machine** benchmark and does not launch remote
 processes. For the network experiment, run the per-host launchers above and
@@ -154,46 +153,6 @@ Each launcher first prints `[rank N] connecting ...`, then `[rank N] Gloo
 connected` once all ranks have established their process group. Rank 0 prints
 the final timing result; the other ranks return to the prompt without a result
 line. If a rank never connects, Gloo exits with a timeout after 90 seconds.
-
-## Four-host demonstration
-
-Keep n1, n2, and n3 in the same order and add n4 after n3. Connect n4's
-Ethernet adapter to the switch and assign it `10.77.0.4` (rank 3). The
-next-hop MAC passed to each setup script is:
-
-| Node | Next hop | MAC to pass to setup |
-| --- | --- | --- |
-| n1 | n2 | n2's Ethernet MAC |
-| n2 | n3 | n3's Ethernet MAC |
-| n3 | n4 | n4's Ethernet MAC |
-| n4 | n1 | n1's Ethernet MAC |
-
-First undo the old three-host setup on n1 and n2 with
-`sudo ./bonus_ring/mac/cleanup.sh NODE_INDEX 3`, and on Windows n3 with
-`.\bonus_ring\windows\Undo-Ring.ps1 -NodeIndex 3 -NodeCount 3` in an
-Administrator PowerShell. Keep each host's `.state` file until its matching
-undo command completes. Reapply setup on all four hosts with node count `4`.
-Use the setup commands above, replacing `3` with `4` and changing n3's
-`-NextMac` to **n4's** Ethernet MAC. On n4, use the Mac setup script with
-`4 4 IFACE N1_MAC` if it is a Mac, or the Windows setup script with
-`-NodeIndex 4 -NodeCount 4 -InterfaceAlias 'ADAPTER' -NextMac 'N1_MAC'`
-if it runs Windows. Run the plan without `--apply` or `-Apply` first, then
-apply it with administrator privileges. Use the matching verify script with
-node count `4` on every host.
-
-For the demonstration, disconnect external networks as requested by the
-assignment and use local terminals. Confirm each host can ping and SSH to
-the others over `10.77.0.x`. Capture n1-to-n4 traffic on n2 and n3: the
-packets should traverse `n1 -> n2 -> n3 -> n4`, with the destination Ethernet
-MAC and IP TTL changing at each forwarding host.
-
-Run the same algorithm and message size on all four hosts. For example, use
-`./bonus_ring/mac/run_rank.sh 1 4 IFACE ring 1024` on n1, the same command
-with node index `2` on n2, and the appropriate Mac or Windows rank launcher
-with node index `3` and `4` on n3 and n4. Repeat for `recursive-doubling`,
-`swing`, `binary-tree`, and `binomial-tree`; all five algorithms accept four
-ranks. Record rank 0's timing output and save the route and capture evidence
-for the bonus report and in-person demonstration.
 
 ## Undo
 

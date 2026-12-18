@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if (( $# < 4 || $# > 5 )); then
-  echo "Usage: $0 NODE_INDEX (3|4|5) ETHERNET_IFACE NEXT_NEIGHBOR_MAC [--apply]" >&2
+  echo "Usage: $0 NODE_INDEX (3|5) ETHERNET_IFACE NEXT_NEIGHBOR_MAC [--apply]" >&2
   exit 2
 fi
 
@@ -12,7 +12,7 @@ count=$2
 iface=$3
 next_mac=$4
 mode=${5:---dry-run}
-[[ "$count" == 3 || "$count" == 4 || "$count" == 5 ]] || { echo "Node count must be 3, 4, or 5" >&2; exit 2; }
+[[ "$count" == 3 || "$count" == 5 ]] || { echo "Node count must be 3 or 5" >&2; exit 2; }
 [[ "$node" =~ ^[1-5]$ ]] && (( node <= count )) || { echo "Invalid node index" >&2; exit 2; }
 [[ "$iface" =~ ^[a-zA-Z0-9_.-]+$ ]] || { echo "Invalid interface name" >&2; exit 2; }
 [[ "$next_mac" =~ ^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}$ ]] || { echo "Use a MAC such as aa:bb:cc:dd:ee:ff" >&2; exit 2; }

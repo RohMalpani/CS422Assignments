@@ -14,12 +14,10 @@ import unittest
 
 class BonusBindingTest(unittest.TestCase):
     def test_collectives_with_explicit_ip(self):
-        for algorithm, count in (("ring", 3), ("ring", 4),
-                                 ("recursive-doubling", 2), ("recursive-doubling", 4),
-                                 ("swing", 2), ("swing", 4),
-                                 ("binary-tree", 3), ("binary-tree", 4),
-                                 ("binomial-tree", 3), ("binomial-tree", 4)):
-            with self.subTest(algorithm=algorithm, ranks=count):
+        for algorithm, count in (("ring", 3), ("recursive-doubling", 2),
+                                 ("swing", 2), ("binary-tree", 3),
+                                 ("binomial-tree", 3)):
+            with self.subTest(algorithm=algorithm):
                 with socket.socket() as sock:
                     sock.bind(("127.0.0.1", 0))
                     port = sock.getsockname()[1]

@@ -1,7 +1,7 @@
 # Run in Administrator PowerShell after Setup-Ring.ps1 -Apply.
 param(
     [Parameter(Mandatory)][ValidateRange(1,5)][int]$NodeIndex,
-    [Parameter(Mandatory)][ValidateSet(3,4,5)][int]$NodeCount
+    [Parameter(Mandatory)][ValidateSet(3,5)][int]$NodeCount
 )
 $ErrorActionPreference = 'Stop'
 $statePath = Join-Path $PSScriptRoot "..\.state\windows-n$NodeIndex-of-$NodeCount.json"

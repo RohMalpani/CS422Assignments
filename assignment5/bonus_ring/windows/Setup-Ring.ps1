@@ -1,7 +1,7 @@
 # Run in Administrator PowerShell. Omit -Apply to print the plan first.
 param(
     [Parameter(Mandatory)][ValidateRange(1,5)][int]$NodeIndex,
-    [Parameter(Mandatory)][ValidateSet(3,4,5)][int]$NodeCount,
+    [Parameter(Mandatory)][ValidateSet(3,5)][int]$NodeCount,
     [Parameter(Mandatory)][string]$InterfaceAlias,
     [Parameter(Mandatory)][string]$NextMac,
     [switch]$Apply
